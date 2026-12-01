@@ -126,25 +126,27 @@ ng,best_move,legal_moves=z()
 def main():
  u=os.environ.get('MAKEFUN_ENV_URL')
  if not u:return
+ w=d=l=0
  while 1:
   try:
-   r=Request(u+'/game',data=b'{}',headers={'Content-Type':'application/json'})
+   r=Request(u+'/game',data=b'{}')
    g=json.load(urlopen(r))
   except Exception:break
-  if g.get('status')=='done':
-   sys.stderr.write("W0 D0 L0\n");return
+  if g.get('status')=='done':sys.stderr.write("W%d D%d L%d\n"%(w,d,l));return
   pos=g['position'];mv=g['legal_moves'];gm=g['game']
   b=[0]*32
   for ch in range(32):
    c=pos[ch]
-   if c=='1':b[ch]=1
-   elif c=='2':b[ch]=2
-   elif c=='3':b[ch]=3
-   elif c=='4':b[ch]=4
+   if c=='b':b[ch]=1
+   elif c=='B':b[ch]=2
+   elif c=='w':b[ch]=3
+   elif c=='W':b[ch]=4
   pl=1 if pos[32]=='b' else 3
   m=best_move(b,pl,0)
   if m not in mv:m=mv[0] if mv else ""
   if not m:break
-  urlopen(Request(u+'/move',data=json.dumps({'game':gm,'move':m}).encode(),headers={'Content-Type':'application/json'}))
- sys.stderr.write("W0 D0 L0\n")
+  rr=urlopen(Request(u+'/move',data=json.dumps({'game':gm,'move':m}).encode()))
+  gr=json.load(rr)
+  if gr.get('status')=='done':w=gr['wins'];d=gr['draws'];l=gr['losses'];sys.stderr.write("W%d D%d L%d\n"%(w,d,l));return
+ sys.stderr.write("W%d D%d L%d\n"%(w,d,l))
 if __name__=='__main__':main()
