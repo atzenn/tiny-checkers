@@ -1,8 +1,7 @@
 import sys,os,json,urllib.request
 def rc(i):
  r=i//4;c=(i%4)*2+(r%2);return r,c
-def ir(r,c):
- return r*4+(c-(r%2))//2
+def ir(r,c):return r*4+(c-(r%2))//2
 DIRS=[(1,1),(1,-1),(-1,1),(-1,-1)]
 STEP=[[None]*4 for _ in range(32)];JUMP=[[None]*4 for _ in range(32)]
 for i in range(32):
@@ -18,9 +17,7 @@ def ib(p):return p in B
 def iw(p):return p in W
 def ik(p):return p in K
 def op(p):return W if ib(p) else B
-def fd(p):
- if ik(p):return (0,1,2,3)
- return (0,1) if ib(p) else (2,3)
+def fd(p):return (0,1,2,3) if ik(p) else ((0,1) if ib(p) else (2,3))
 def gc(b,i,p,d):
  o=[];q=op(p);k=ik(p)
  for x in d:
@@ -52,22 +49,22 @@ def am(b,pl,py):
    if t is not None and b[t]==0:s.append(((i,t),))
  return s
 def legal_moves(b,pl,py):return [m[0] for m in am(b,pl,py)]
-def ap(b,pa):
- b=list(b);p=b[pa[0][0]]
- for f,t in pa:
-  b[t]=p;b[f]=0
-  if abs(rc(f)[0]-rc(t)[0])==2:b[ir((rc(f)[0]+rc(t)[0])//2,(rc(f)[1]+rc(t)[1])//2)]=0
- tr=rc(pa[-1][1])[0]
- if not ik(p) and ((p==1 and tr==7) or (p==3 and tr==0)):b[pa[-1][1]]=p+1
- return b
+ROW=[i//4 for i in range(32)]
+JCAP={}
+for i in range(32):
+ for d in range(4):
+  j=JUMP[i][d]
+  if j:JCAP[(i,j[0])]=j[1]
 M={1:100,2:175,3:100,4:175}
+EV1=[0]*160;EV3=[0]*160
+for i in range(32):
+ for p in range(1,5):
+  EV1[i*5+p]=M[p]+ROW[i]*3 if p in B else -(M[p]+(7-ROW[i])*3)
+  EV3[i*5+p]=M[p]+(7-ROW[i])*3 if p in W else -(M[p]+ROW[i]*3)
 def ev(b,pl):
- s=0
+ s=0;t=EV1 if pl==1 else EV3
  for i,p in enumerate(b):
-  if not p:continue
-  me=(ib(p) and pl==1) or (iw(p) and pl==3);r=rc(i)[0];m=M[p]
-  if me:s+=m+(r*3 if pl==1 else (7-r)*3)
-  else:s-=m+((7-r)*3 if pl==1 else r*3)
+  if p:s+=t[i*5+p]
  return s
 INF=10**9;n=[0];L=300000
 class Bg(Exception):pass
@@ -79,7 +76,13 @@ def ng(b,pl,d,a,be):
  if not mv:return -INF
  bs=-INF;op=3 if pl==1 else 1
  for pa in mv:
-  v=-ng(ap(b,pa),op,d-1,-be,-a)
+  nb=list(b);p=nb[pa[0][0]]
+  for f,t in pa:
+   nb[t]=p;nb[f]=0
+   if abs(ROW[f]-ROW[t])==2:nb[JCAP[(f,t)]]=0
+  lt=pa[-1][1]
+  if p not in K and ((p==1 and ROW[lt]==7) or (p==3 and ROW[lt]==0)):nb[lt]=p+1
+  v=-ng(nb,op,d-1,-be,-a)
   if v>bs:bs=v
   if v>a:a=v
   if a>=be:break
@@ -101,6 +104,14 @@ def best_move(b,pl,py):
    bs=cu;d+=1
   except Bg:break
  return pa_alg(bs)
+def ap(b,pa):
+ b=list(b);p=b[pa[0][0]]
+ for f,t in pa:
+  b[t]=p;b[f]=0
+  if abs(rc(f)[0]-rc(t)[0])==2:b[ir((rc(f)[0]+rc(t)[0])//2,(rc(f)[1]+rc(t)[1])//2)]=0
+ tr=rc(pa[-1][1])[0]
+ if not ik(p) and ((p==1 and tr==7) or (p==3 and tr==0)):b[pa[-1][1]]=p+1
+ return b
 def main():
  u=os.environ.get('MAKEFUN_ENV_URL')
  if not u:return
